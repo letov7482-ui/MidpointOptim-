@@ -19,14 +19,18 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Show repository structure (debug)
+        run: find . -maxdepth 6 -not -path '*/.git*' | sort
+
       - name: Find Gradle project root
         id: find_root
         run: |
-          GRADLE_DIR=$(dirname "$(find . -maxdepth 4 -name 'settings.gradle' -not -path '*/.git/*' | head -n 1)")
-          if [ -z "$GRADLE_DIR" ]; then
-            echo "settings.gradle не найден в репозитории!"
+          FOUND=$(find . -maxdepth 8 -name 'settings.gradle' -not -path '*/.git/*' | head -n 1)
+          if [ -z "$FOUND" ]; then
+            echo "::error::settings.gradle не найден нигде в репозитории!"
             exit 1
           fi
+          GRADLE_DIR=$(dirname "$FOUND")
           echo "Найден Gradle-проект в: $GRADLE_DIR"
           echo "dir=$GRADLE_DIR" >> "$GITHUB_OUTPUT"
 
