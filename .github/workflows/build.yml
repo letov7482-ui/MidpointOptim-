@@ -19,16 +19,28 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Find Gradle project root
+        id: find_root
+        run: |
+          GRADLE_DIR=$(dirname "$(find . -maxdepth 4 -name 'settings.gradle' -not -path '*/.git/*' | head -n 1)")
+          if [ -z "$GRADLE_DIR" ]; then
+            echo "settings.gradle не найден в репозитории!"
+            exit 1
+          fi
+          echo "Найден Gradle-проект в: $GRADLE_DIR"
+          echo "dir=$GRADLE_DIR" >> "$GITHUB_OUTPUT"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10
 
       - name: Build with Gradle
+        working-directory: ${{ steps.find_root.outputs.dir }}
         run: gradle build --stacktrace
 
       - name: Upload built mod jar
         uses: actions/upload-artifact@v4
         with:
           name: MidpointOptim
-          path: build/libs/*.jar
+          path: ${{ steps.find_root.outputs.dir }}/build/libs/*.jar
