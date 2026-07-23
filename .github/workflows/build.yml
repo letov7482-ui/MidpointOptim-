@@ -22,12 +22,23 @@ jobs:
       - name: Show repository structure (debug)
         run: find . -maxdepth 6 -not -path '*/.git*' | sort
 
+      - name: Unzip project archive if present
+        run: |
+          ZIP_FILE=$(find . -maxdepth 3 -iname '*.zip' -not -path '*/.git/*' | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Найден архив: $ZIP_FILE — распаковываю в ./extracted"
+            mkdir -p extracted
+            unzip -o -q "$ZIP_FILE" -d extracted
+          else
+            echo "Архив не найден, ищем settings.gradle напрямую в репозитории"
+          fi
+
       - name: Find Gradle project root
         id: find_root
         run: |
-          FOUND=$(find . -maxdepth 8 -name 'settings.gradle' -not -path '*/.git/*' | head -n 1)
+          FOUND=$(find . -maxdepth 10 -name 'settings.gradle' -not -path '*/.git/*' | head -n 1)
           if [ -z "$FOUND" ]; then
-            echo "::error::settings.gradle не найден нигде в репозитории!"
+            echo "::error::settings.gradle не найден нигде (ни в репозитории, ни в распакованном архиве)!"
             exit 1
           fi
           GRADLE_DIR=$(dirname "$FOUND")
